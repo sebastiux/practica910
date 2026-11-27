@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Práctica 10 · Robot</title>
+  <meta name="description" content="Planeación de rutas de un robot en una cuadrícula con obstáculos mediante un algoritmo genético y distancia Manhattan.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Metal+Mania&family=Oswald:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/theme.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../"><span class="logo">Práctica 10</span><h1>Rutas de un robot · AG + Manhattan</h1></a>
+  <nav>
+    <a href="../">Inicio</a>
+    <a href="../tsp/">Práctica 9 · TSP</a>
+    <a href="./" class="active">Práctica 10 · Robot</a>
+    <button id="themeToggle" type="button" aria-label="Cambiar tema">☀ Claro</button>
+  </nav>
+</header>
+
+<main>
+  <p class="tagline">The Trooper · cruzando el campo de batalla</p>
+  <p class="lead">El robot parte de la celda (1, 1) y debe llegar a (N, N) moviéndose solo arriba, abajo, izquierda o
+    derecha. Cada individuo es una secuencia de <i>L</i> = 2·d<sub>M</sub> movimientos (1 = arriba, 2 = abajo,
+    3 = izquierda, 4 = derecha) y se evalúa con F = α·d<sub>M</sub>(p<sub>f</sub>, meta) + β·pasos + γ·colisiones.
+    Haz clic o arrastra sobre la cuadrícula para poner o quitar obstáculos.</p>
+
+  <div class="layout">
+    <aside>
+      <div class="card">
+        <h2>Espacio de trabajo <span class="song">Fear of the Dark</span></h2>
+        <div class="field"><label for="preset">Mapa</label>
+          <select id="preset">
+            <option value="base">Fase 1 · Base (pared en S)</option>
+            <option value="d10">Densidad baja (~10 %)</option>
+            <option value="d20">Densidad media (~20 %)</option>
+            <option value="d30">Densidad alta (~30 %)</option>
+            <option value="u">Obstáculo en U</option>
+            <option value="empty">Vacío</option>
+            <option value="random">Aleatorio</option>
+          </select></div>
+        <div class="field"><label for="gridN">Tamaño N</label><input id="gridN" type="number" min="5" max="30" value="12"></div>
+        <div class="field"><label for="randPct">% aleatorio</label><input id="randPct" type="number" min="0" max="45" value="20"></div>
+        <div class="field"><label for="showBfs">Mostrar ruta BFS</label><input id="showBfs" type="checkbox" checked style="justify-self:start"></div>
+        <div class="console" id="mapInfo" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Algoritmo genético <span class="song">Run to the Hills</span></h2>
+        <div class="field"><label for="tamPob"><code>tamPob</code></label><input id="tamPob" type="number" min="4" max="2000" step="2" value="100"></div>
+        <div class="field"><label for="maxGen"><code>maxGen</code></label><input id="maxGen" type="number" min="1" max="20000" value="200"></div>
+        <div class="field"><label for="pc"><code>pc</code> cruza</label><input id="pc" type="number" min="0" max="1" step="0.05" value="0.85"></div>
+        <div class="field"><label for="pm"><code>pm</code> por gen</label><input id="pm" type="number" min="0" max="1" step="0.01" value="0.05"></div>
+        <div class="field"><label for="nElite"><code>nElite</code></label><input id="nElite" type="number" min="0" max="50" value="2"></div>
+        <div class="field"><label for="seleccion">Selección</label>
+          <select id="seleccion"><option value="torneo">Torneo</option><option value="ruleta">Ruleta</option></select></div>
+        <div class="field"><label for="kTorneo"><code>kTorneo</code></label><input id="kTorneo" type="number" min="2" max="20" value="3"></div>
+        <div class="field"><label for="factorL">L = factor·d<sub>M</sub></label><input id="factorL" type="number" min="1" max="6" step="0.5" value="2"></div>
+        <div class="field"><label for="alpha">α (distancia)</label><input id="alpha" type="number" min="0" step="0.5" value="10"></div>
+        <div class="field"><label for="beta">β (pasos)</label><input id="beta" type="number" min="0" step="0.5" value="1"></div>
+        <div class="field"><label for="gamma">γ (colisiones)</label><input id="gamma" type="number" min="0" step="0.5" value="2"></div>
+        <div class="field"><label for="seed">Semilla</label><input id="seed" type="number" min="0" value="7"></div>
+        <h3>Velocidad de animación</h3>
+        <input id="speed" type="range" min="0" max="200" value="30">
+        <p class="hint" id="speedLabel">Pausa por generación: 30 ms</p>
+        <div class="btns">
+          <button class="primary" id="btnRun">Ejecutar</button>
+          <button id="btnPause" disabled>Pausa</button>
+          <button id="btnStep">Paso</button>
+          <button id="btnReset">Reiniciar</button>
+        </div>
+      </div>
+    </aside>
+
+    <section>
+      <div class="card">
+        <div class="panels">
+          <div class="canvas-wrap"><canvas id="mapCanvas" aria-label="Mapa y mejor ruta" style="cursor:crosshair"></canvas></div>
+          <div class="canvas-wrap"><canvas id="convCanvas" aria-label="Convergencia"></canvas></div>
+        </div>
+        <div class="legend-inline">
+          <span style="--c: var(--green)">Inicio (1, 1)</span>
+          <span style="--c: var(--accent)">Meta (N, N)</span>
+          <span style="--c: var(--obstacle)">Obstáculo</span>
+          <span style="--c: var(--blue)">Mejor ruta del AG</span>
+          <span style="--c: var(--orange)">Ruta mínima (BFS)</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">Generación</div><div class="v" id="sGen">0</div></div>
+          <div class="stat"><div class="k">Mejor aptitud F</div><div class="v" id="sBest">–</div></div>
+          <div class="stat"><div class="k">Aptitud promedio</div><div class="v" id="sMean">–</div></div>
+          <div class="stat"><div class="k">Pasos</div><div class="v" id="sSteps">–</div></div>
+          <div class="stat"><div class="k">Colisiones</div><div class="v" id="sCol">–</div></div>
+          <div class="stat"><div class="k">¿Llegó?</div><div class="v" id="sGoal">–</div></div>
+        </div>
+        <div class="console" id="console">Presiona «Ejecutar» para iniciar el ciclo evolutivo.</div>
+      </div>
+
+      <div class="card">
+        <h2>Experimentos <span class="song">Aces High</span></h2>
+        <div class="tabs" role="tablist">
+          <button class="active" data-tab="f2">Fase 2 · Pruebas de aptitud</button>
+          <button data-tab="f4">Fase 4 · Tipos de mapa</button>
+        </div>
+        <div class="tab-pane active" id="tab-f2">
+          <p class="hint">Escribe secuencias con dígitos 1–4, flechas ↑↓←→ o letras A (arriba), B (abajo), I (izquierda), D (derecha). Se evalúan sobre el mapa actual con los pesos α, β y γ del panel.</p>
+          <div class="field" style="grid-template-columns: 170px 1fr"><label for="seq1">Llega sin chocar</label><input id="seq1" type="text"></div>
+          <div class="field" style="grid-template-columns: 170px 1fr"><label for="seq2">Choca con un obstáculo</label><input id="seq2" type="text"></div>
+          <div class="field" style="grid-template-columns: 170px 1fr"><label for="seq3">No llega a la meta</label><input id="seq3" type="text"></div>
+          <div class="btns"><button class="primary" id="runF2">Evaluar</button><button id="fillF2">Secuencias de ejemplo</button></div>
+          <div class="table-scroll" style="margin-top:12px"><table class="data" id="tblF2"></table></div>
+          <div class="thumbs" id="chartsF2" style="margin-top:14px"></div>
+        </div>
+        <div class="tab-pane" id="tab-f4">
+          <p class="hint">Cinco corridas por mapa con semillas distintas (1 a 5) y los parámetros del panel. «Generación de convergencia» es la primera generación en que aparece la mejor aptitud final.</p>
+          <div class="field" style="grid-template-columns: 1fr 200px"><label for="f4seeds">Semillas</label><input id="f4seeds" type="text" value="1, 2, 3, 4, 5"></div>
+          <div class="btns"><button class="primary" id="runF4">Ejecutar los 4 mapas</button></div>
+          <div class="table-scroll" style="margin-top:12px"><table class="data" id="tblF4"></table></div>
+          <div class="thumbs" id="chartsF4" style="margin-top:14px"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>Universidad Iberoamericana · IMSC · Prácticas 9 y 10 de algoritmos genéticos · Desarrollado con apoyo de Claude (Anthropic) <span class="up">Up the Irons!</span></footer>
+
+<script src="../assets/mt19937.js"></script>
+<script src="../assets/chart.js"></script>
+<script src="ga-robot.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

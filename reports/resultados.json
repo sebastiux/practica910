@@ -1,0 +1,313 @@
+{
+  "tsp": {
+    "base": "=== RESUMEN FINAL TSP ===\nMenor distancia encontrada: 462.9691\nDistancia promedio final: 739.0618\nGeneración de la última mejora: 128\n¿Ruta con cruces?: sí (1)\nOrden de visita: 1 -> 14 -> 9 -> 15 -> 13 -> 8 -> 17 -> 2 -> 5 -> 16 -> 12 -> 11 -> 6 -> 3 -> 10 -> 18 -> 4 -> 7 -> 1",
+    "f2": [
+      [
+        "VARIACIÓN",
+        "MEJOR DISTANCIA FINAL",
+        "GEN. ÚLTIMA MEJORA",
+        "DISTANCIA PROMEDIO FINAL",
+        "¿CRUCES?"
+      ],
+      [
+        "Base",
+        "462.97",
+        "128",
+        "739.06",
+        "sí"
+      ],
+      [
+        "pm = 0.05",
+        "438.67",
+        "131",
+        "554.30",
+        "no"
+      ],
+      [
+        "pm = 0.60",
+        "496.63",
+        "77",
+        "832.32",
+        "sí"
+      ],
+      [
+        "nElite = 0",
+        "667.39",
+        "150",
+        "915.34",
+        "sí"
+      ],
+      [
+        "maxGen = 500",
+        "436.32",
+        "392",
+        "684.05",
+        "no"
+      ]
+    ],
+    "f3": [
+      [
+        "SEMILLA",
+        "RULETA: DISTANCIA FINAL",
+        "TORNEO: DISTANCIA FINAL",
+        "RULETA: ÚLTIMA MEJORA",
+        "TORNEO: ÚLTIMA MEJORA"
+      ],
+      [
+        "7",
+        "462.97",
+        "424.44",
+        "128",
+        "39"
+      ],
+      [
+        "21",
+        "408.41",
+        "370.07",
+        "134",
+        "32"
+      ],
+      [
+        "2026",
+        "461.11",
+        "412.06",
+        "81",
+        "25"
+      ]
+    ],
+    "f4": [
+      [
+        "NCIUDADES",
+        "TAMPOB",
+        "MAXGEN",
+        "MEJOR DISTANCIA FINAL",
+        "TIEMPO (S)",
+        "¿RUTA SIN CRUCES?"
+      ],
+      [
+        "18",
+        "80",
+        "500",
+        "436.32",
+        "0.037",
+        "sí"
+      ],
+      [
+        "30",
+        "200",
+        "1500",
+        "508.09",
+        "0.392",
+        "sí"
+      ],
+      [
+        "50",
+        "1000",
+        "10000",
+        "637.34",
+        "19.517",
+        "sí"
+      ]
+    ],
+    "f4first": [
+      [
+        "NCIUDADES",
+        "TAMPOB",
+        "MAXGEN",
+        "MEJOR DISTANCIA FINAL",
+        "TIEMPO (S)",
+        "¿RUTA SIN CRUCES?"
+      ],
+      [
+        "18",
+        "80",
+        "150",
+        "462.97",
+        "0.014",
+        "no (1)"
+      ],
+      [
+        "30",
+        "150",
+        "600",
+        "554.94",
+        "0.117",
+        "no (3)"
+      ],
+      [
+        "50",
+        "300",
+        "1500",
+        "893.17",
+        "0.746",
+        "no (14)"
+      ]
+    ],
+    "f4torneo": [
+      [
+        "NCIUDADES",
+        "TAMPOB",
+        "MAXGEN",
+        "MEJOR DISTANCIA FINAL",
+        "TIEMPO (S)",
+        "¿RUTA SIN CRUCES?"
+      ],
+      [
+        "18",
+        "80",
+        "150",
+        "424.44",
+        "0.011",
+        "sí"
+      ],
+      [
+        "30",
+        "150",
+        "600",
+        "466.01",
+        "0.102",
+        "sí"
+      ],
+      [
+        "50",
+        "300",
+        "1500",
+        "628.77",
+        "0.590",
+        "sí"
+      ]
+    ],
+    "escalada": "=== RESUMEN FINAL TSP ===\nMenor distancia encontrada: 454.0120\nDistancia promedio final: 584.4471\nGeneración de la última mejora: 86\n¿Ruta con cruces?: no\nOrden de visita: 3 -> 1 -> 7 -> 4 -> 18 -> 10 -> 11 -> 12 -> 16 -> 5 -> 2 -> 13 -> 15 -> 17 -> 8 -> 14 -> 9 -> 6 -> 3"
+  },
+  "robot": {
+    "mapInfo": "Cuadrícula: 12 × 12\nObstáculos: 29 (20.1 %)\nDistancia Manhattan inicio-meta: 22\nRuta mínima (BFS): 26 movimientos\nLongitud del cromosoma L: 44",
+    "f2": [
+      [
+        "SECUENCIA DE PRUEBA",
+        "GENES",
+        "POSICIÓN FINAL",
+        "DM A LA META",
+        "PASOS",
+        "COLISIONES",
+        "APTITUD F"
+      ],
+      [
+        "Llega a la meta sin chocar",
+        "26",
+        "(12, 12)",
+        "0",
+        "26",
+        "0",
+        "26.0"
+      ],
+      [
+        "Choca con un obstáculo",
+        "28",
+        "(12, 12)",
+        "0",
+        "26",
+        "2",
+        "30.0"
+      ],
+      [
+        "No llega a la meta",
+        "11",
+        "(4, 6)",
+        "14",
+        "10",
+        "1",
+        "152.0"
+      ]
+    ],
+    "f2seqs": [
+      "11111114444422444111114441",
+      "4444411111114422444111114441",
+      "11111144442"
+    ],
+    "base": "=== RESUMEN FINAL ROBOT ===\nAptitud F: 40.00   (llegó a la meta: sí)\nPosición final: (12, 12)   d_M a la meta: 0\nPasos: 36   Colisiones: 2   Ruta mínima BFS: 26\nGeneración de convergencia: 169\nSecuencia (38 genes usados): ↑→←↑↑↑↑←↑→↑↓→←→↑↓↑→→↑→↓↓→→↓→→↑→→↑→↑↑↑↑\nCódigos: 1 4 3 1 1 1 1 3 1 4 1 2 4 3 4 1 2 1 4 4 1 4 2 2 4 4 2 4 4 1 4 4 1 4 1 1 1 1",
+    "f4": [
+      [
+        "MAPA",
+        "OBSTÁCULOS (%)",
+        "LLEGAN A LA META (DE 5)",
+        "PASOS PROMEDIO",
+        "RUTA MÍNIMA",
+        "GENERACIÓN PROMEDIO DE CONVERGENCIA"
+      ],
+      [
+        "Densidad baja",
+        "9.7",
+        "5",
+        "36.8",
+        "26",
+        "87.0"
+      ],
+      [
+        "Densidad media",
+        "20.1",
+        "5",
+        "38.8",
+        "26",
+        "138.4"
+      ],
+      [
+        "Densidad alta",
+        "29.9",
+        "0",
+        "42.2",
+        "32",
+        "63.0"
+      ],
+      [
+        "Obstáculo en U",
+        "18.1",
+        "5",
+        "26.0",
+        "22",
+        "90.0"
+      ]
+    ],
+    "f4L3": [
+      [
+        "MAPA",
+        "OBSTÁCULOS (%)",
+        "LLEGAN A LA META (DE 5)",
+        "PASOS PROMEDIO",
+        "RUTA MÍNIMA",
+        "GENERACIÓN PROMEDIO DE CONVERGENCIA"
+      ],
+      [
+        "Densidad baja",
+        "9.7",
+        "5",
+        "42.8",
+        "26",
+        "112.8"
+      ],
+      [
+        "Densidad media",
+        "20.1",
+        "5",
+        "52.4",
+        "26",
+        "120.0"
+      ],
+      [
+        "Densidad alta",
+        "29.9",
+        "1",
+        "59.2",
+        "32",
+        "110.8"
+      ],
+      [
+        "Obstáculo en U",
+        "18.1",
+        "5",
+        "26.4",
+        "22",
+        "111.6"
+      ]
+    ]
+  }
+}

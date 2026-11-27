@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Práctica 9 · TSP</title>
+  <meta name="description" content="Algoritmo genético interactivo para el problema del agente viajero (TSP 2D): ruleta, torneo, cruza OX, mutación por inversión y elitismo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Metal+Mania&family=Oswald:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/theme.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../"><span class="logo">Práctica 9</span><h1>Algoritmo genético · Agente viajero</h1></a>
+  <nav>
+    <a href="../">Inicio</a>
+    <a href="./" class="active">Práctica 9 · TSP</a>
+    <a href="../robot/">Práctica 10 · Robot</a>
+    <button id="themeToggle" type="button" aria-label="Cambiar tema">☀ Claro</button>
+  </nav>
+</header>
+
+<main>
+  <p class="tagline">Rime of the Ancient Mariner · la gira más corta</p>
+  <p class="lead">Versión web de <code>ag_tsp.m</code>. Cada ruta es una permutación de los puntos; se evoluciona con selección
+    por ruleta (aptitud 1/D) o por torneo, cruza por orden (OX), mutación por inversión y elitismo. El generador
+    aleatorio es el Mersenne Twister de MATLAB, así que con la semilla 7 los 18 puntos son los mismos que produce
+    <code>rng(7); 100*rand(18,2)</code>. Con la simulación detenida puedes hacer clic en el plano para agregar un punto
+    (Shift + clic lo elimina).</p>
+
+  <div class="layout">
+    <aside>
+      <div class="card">
+        <h2>Parámetros <span class="song">Powerslave</span></h2>
+        <div class="field"><label for="nCiudades"><code>nCiudades</code></label><input id="nCiudades" type="number" min="4" max="200" value="18"></div>
+        <div class="field"><label for="tamArea"><code>tamArea</code></label><input id="tamArea" type="number" min="10" max="1000" value="100"></div>
+        <div class="field"><label for="tamPob"><code>tamPob</code> (par)</label><input id="tamPob" type="number" min="4" max="2000" step="2" value="80"></div>
+        <div class="field"><label for="maxGen"><code>maxGen</code></label><input id="maxGen" type="number" min="1" max="20000" value="150"></div>
+        <div class="field"><label for="pc"><code>pc</code> cruza</label><input id="pc" type="number" min="0" max="1" step="0.05" value="0.85"></div>
+        <div class="field"><label for="pm"><code>pm</code> mutación</label><input id="pm" type="number" min="0" max="1" step="0.05" value="0.25"></div>
+        <div class="field"><label for="nElite"><code>nElite</code></label><input id="nElite" type="number" min="0" max="50" value="2"></div>
+        <div class="field"><label for="seed">Semilla <code>rng</code></label><input id="seed" type="number" min="0" value="7"></div>
+        <div class="field"><label for="seleccion">Selección</label>
+          <select id="seleccion"><option value="ruleta">Ruleta (1/D)</option><option value="escalada">Ruleta escalada</option><option value="torneo">Torneo</option></select></div>
+        <div class="field"><label for="kTorneo"><code>kTorneo</code></label><input id="kTorneo" type="number" min="2" max="20" value="4"></div>
+        <h3>Velocidad de animación</h3>
+        <input id="speed" type="range" min="0" max="200" value="30">
+        <p class="hint" id="speedLabel">Pausa por generación: 30 ms (como <code>pause(0.03)</code>)</p>
+        <div class="btns">
+          <button class="primary" id="btnRun">Ejecutar</button>
+          <button id="btnPause" disabled>Pausa</button>
+          <button id="btnStep">Paso</button>
+          <button id="btnReset">Reiniciar</button>
+        </div>
+        <div class="btns">
+          <button id="btnRandomCities">Puntos según semilla</button>
+          <button id="btnClearCities">Borrar puntos</button>
+        </div>
+        <p class="hint" id="citiesInfo"></p>
+      </div>
+    </aside>
+
+    <section>
+      <div class="card">
+        <div class="panels">
+          <div class="canvas-wrap"><canvas id="routeCanvas" aria-label="Mejor ruta actual"></canvas></div>
+          <div class="canvas-wrap"><canvas id="convCanvas" aria-label="Convergencia"></canvas></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">Generación</div><div class="v" id="sGen">0</div></div>
+          <div class="stat"><div class="k">Mejor distancia</div><div class="v" id="sBest">–</div></div>
+          <div class="stat"><div class="k">Distancia promedio</div><div class="v" id="sMean">–</div></div>
+          <div class="stat"><div class="k">Dist. generación 1</div><div class="v" id="sFirst">–</div></div>
+          <div class="stat"><div class="k">Última mejora</div><div class="v" id="sLast">–</div></div>
+          <div class="stat"><div class="k">Cruces en la ruta</div><div class="v" id="sCross">–</div></div>
+        </div>
+        <div class="console" id="console">Presiona «Ejecutar» para iniciar el ciclo evolutivo.</div>
+      </div>
+
+      <div class="card">
+        <h2>Experimentos <span class="song">Somewhere in Time</span></h2>
+        <div class="tabs" role="tablist">
+          <button class="active" data-tab="f2">Fase 2 · Parámetros</button>
+          <button data-tab="f3">Fase 3 · Ruleta vs torneo</button>
+          <button data-tab="f4">Fase 4 · Escalamiento</button>
+        </div>
+
+        <div class="tab-pane active" id="tab-f2">
+          <p class="hint">Cambia un parámetro a la vez respecto a la corrida base (misma semilla y mismos puntos).</p>
+          <div class="btns"><button class="primary" id="runF2">Ejecutar las 5 variaciones</button></div>
+          <div class="table-scroll" style="margin-top:12px"><table class="data" id="tblF2"></table></div>
+          <div class="thumbs" id="chartsF2" style="margin-top:14px"></div>
+        </div>
+
+        <div class="tab-pane" id="tab-f3">
+          <div class="field" style="grid-template-columns: 1fr 200px"><label for="f3seeds">Semillas (separadas por coma)</label><input id="f3seeds" type="text" value="7, 21, 2026"></div>
+          <div class="btns"><button class="primary" id="runF3">Comparar ruleta y torneo</button></div>
+          <div class="table-scroll" style="margin-top:12px"><table class="data" id="tblF3"></table></div>
+          <div class="thumbs" id="chartsF3" style="margin-top:14px"></div>
+        </div>
+
+        <div class="tab-pane" id="tab-f4">
+          <p class="hint">Sin animación (equivale a comentar <code>pause(0.03)</code>); el tiempo se mide con <code>performance.now()</code>, el análogo de <code>tic</code>/<code>toc</code>.</p>
+          <div class="table-scroll"><table class="data" id="cfgF4">
+            <tr><th>nCiudades</th><th>tamPob</th><th>maxGen</th></tr>
+            <tr><td>18</td><td><input type="number" id="f4p18" value="80"></td><td><input type="number" id="f4g18" value="500"></td></tr>
+            <tr><td>30</td><td><input type="number" id="f4p30" value="200"></td><td><input type="number" id="f4g30" value="1500"></td></tr>
+            <tr><td>50</td><td><input type="number" id="f4p50" value="1000"></td><td><input type="number" id="f4g50" value="10000"></td></tr>
+          </table></div>
+          <div class="field" style="grid-template-columns: 1fr 140px; margin-top:10px"><label for="f4sel">Selección</label>
+            <select id="f4sel"><option value="ruleta">Ruleta</option><option value="torneo">Torneo</option></select></div>
+          <p class="hint">Valores ajustados para ruleta. Con torneo bastan 300 / 1500 para 50 puntos.</p>
+          <div class="btns"><button class="primary" id="runF4">Ejecutar escalamiento</button></div>
+          <p class="hint" id="f4progress"></p>
+          <div class="table-scroll" style="margin-top:12px"><table class="data" id="tblF4"></table></div>
+          <div class="thumbs" id="chartsF4" style="margin-top:14px"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>Universidad Iberoamericana · IMSC · Prácticas 9 y 10 de algoritmos genéticos · Desarrollado con apoyo de Claude (Anthropic) <span class="up">Up the Irons!</span></footer>
+
+<script src="../assets/mt19937.js"></script>
+<script src="../assets/chart.js"></script>
+<script src="ga-tsp.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

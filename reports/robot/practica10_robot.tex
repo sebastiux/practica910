@@ -1,0 +1,621 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{graphicx}
+\graphicspath{ {images/} }
+\usepackage{float}
+\usepackage[margin=2cm]{geometry}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{titlesec}
+\usepackage[table,xcdraw]{xcolor}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows, calc, decorations.pathreplacing, positioning}
+
+% Color institucional IBERO
+\definecolor{iberoblue}{HTML}{003087}
+
+\lstset{
+    breaklines=true,
+    breakatwhitespace=true,
+    keepspaces=true,
+    breakindent=0pt,
+    postbreak=\mbox{\textcolor{red}{$\hookrightarrow$}\space},
+}
+
+\definecolor{mlblue}{rgb}{0.0, 0.0, 0.55}
+\definecolor{mlpurple}{rgb}{0.6, 0.1, 0.6}
+\definecolor{mlcomment}{rgb}{0.30, 0.50, 0.30}
+
+\lstdefinestyle{matlab}{
+  language=Matlab,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{mlblue}\bfseries,
+  commentstyle=\color{mlcomment}\itshape,
+  stringstyle=\color{mlpurple},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+  numbersep=5pt,
+  backgroundcolor=\color{gray!10},
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  frame=single,
+  rulecolor=\color{black},
+  tabsize=2,
+  captionpos=b,
+  breaklines=true,
+  breakatwhitespace=false
+}
+
+% Estilo para el codigo JavaScript de la implementacion web
+\lstdefinelanguage{JavaScript}{
+  keywords={function, var, let, const, return, if, else, for, while, new, this, true, false, null, typeof, break, prototype},
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]', morestring=[b]"
+}
+\lstdefinestyle{js}{
+  style=matlab,
+  language=JavaScript,
+  basicstyle=\ttfamily\footnotesize,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+}
+
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{6pt}
+\setlength{\parskip}{0.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\thepage}
+
+\newcommand{\hd}[1]{\textcolor{white}{\textbf{#1}}}
+
+\title{\textbf{Práctica 10: Planeación de rutas de un robot con\\algoritmo genético y distancia Manhattan\\Implementación web interactiva}}
+\author{Carlos Ortega}
+\date{\today}
+
+\begin{document}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.4\textwidth]{images/IBERO-IE}
+\end{figure}
+
+\vspace{1cm}
+
+\maketitle
+\thispagestyle{fancy}
+
+\begin{center}
+\large{\textbf{Universidad Iberoamericana}}\\
+\large{Ingeniería en Mecatrónica y Sistemas Ciberfísicos}\\
+\large{Redes Neuronales Artificiales}\\
+\large{Otoño 2026}\\
+\end{center}
+
+\section*{Introducción}
+
+Un robot móvil que se desplaza sobre una cuadrícula solo puede moverse a las cuatro
+celdas vecinas: arriba, abajo, izquierda o derecha. Planear su ruta consiste en encontrar
+una secuencia de movimientos que lo lleve del inicio a la meta sin salir del espacio de
+trabajo ni atravesar obstáculos, y que sea lo más corta posible. Con movimientos de cuatro
+vecinos la métrica natural es la distancia Manhattan, que además sirve para medir qué tan
+cerca de la meta termina una solución incompleta.
+
+En esta práctica se diseñó un espacio de trabajo de $12\times12$ celdas con obstáculos y se
+resolvió la planeación con un algoritmo genético (AG) cuyos individuos son secuencias de
+movimientos. La práctica está planteada para MATLAB; en su lugar todo se implementó en
+JavaScript como una aplicación web interactiva publicada en GitHub Pages, que incluye un
+editor de mapas con el ratón, la búsqueda en anchura (BFS) para la ruta mínima, el AG
+animado y los experimentos de las cuatro fases:
+
+\begin{center}
+\url{https://sebastiux.github.io/practica910/robot/}
+\end{center}
+
+\section{Especificaciones de diseño}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|}
+\hline
+\rowcolor{iberoblue}\hd{Parámetro} & \hd{Valor} \\ \hline
+Espacio de trabajo                    & Cuadrícula $12\times12$, matriz de ocupación \\ \hline
+Inicio / meta                         & $(1,1)$ / $(12,12)$ \\ \hline
+Movimientos                           & 1 arriba, 2 abajo, 3 izquierda, 4 derecha \\ \hline
+Longitud del cromosoma                & $L = 2\,d_M(\text{inicio},\text{meta}) = 44$ genes \\ \hline
+Función de aptitud                    & $F = 10\,d_M + 1\cdot\text{pasos} + 2\cdot\text{colisiones}$ \\ \hline
+Tamaño de población / generaciones    & $100$ / $200$ \\ \hline
+Selección                             & Torneo, $k=3$ \\ \hline
+Cruza                                 & Un punto, $p_c=0.85$ \\ \hline
+Mutación                              & Cambio aleatorio de gen, $p_m=0.05$ por gen \\ \hline
+Elitismo                              & $2$ individuos \\ \hline
+Generador aleatorio                   & Mersenne Twister (igual a \texttt{rand} de MATLAB) \\ \hline
+Plataforma                            & Web: HTML5 Canvas + JavaScript, sin dependencias \\ \hline
+\end{tabular}
+\caption{Configuración de la práctica.}
+\end{table}
+
+\section{Marco teórico}
+
+\subsection{Espacio de trabajo y distancia Manhattan}
+
+El espacio se modela como una matriz de ocupación \texttt{mapa} de $N\times N$ con $0$ para
+celda libre y $1$ para obstáculo. Con movimientos de cuatro vecinos la distancia entre
+$p=(x_1,y_1)$ y $q=(x_2,y_2)$ es
+\begin{equation}
+d_M(p, q) = |x_1 - x_2| + |y_1 - y_2|.
+\label{eq:manhattan}
+\end{equation}
+Sin obstáculos $d_M$ es el número exacto de movimientos de la ruta más corta; con obstáculos
+es una cota inferior. La ruta mínima real se obtiene con una búsqueda en anchura (BFS), que
+explora las celdas por capas de distancia creciente desde el inicio.
+
+\subsection{Codificación y aptitud}
+
+Cada individuo es una secuencia de $L$ genes con valores de 1 a 4. Al decodificarla desde el
+inicio se obtiene la posición final $p_f$, los pasos efectivos y las colisiones. La aptitud a
+minimizar es
+\begin{equation}
+F = \alpha \, d_M(p_f, \text{meta}) + \beta \, \text{pasos} + \gamma \, \text{colisiones}.
+\label{eq:aptitud}
+\end{equation}
+El término con $\alpha$ acerca la ruta a la meta, el de $\beta$ premia las rutas cortas y el
+de $\gamma$ castiga los choques. Como los genes son movimientos y no una permutación, la cruza
+de un punto y la mutación por cambio de gen siempre producen individuos válidos.
+
+\section{Implementación web}
+
+\subsection{Arquitectura}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|l|}
+\hline
+\rowcolor{iberoblue}\hd{Archivo} & \hd{Función} \\ \hline
+\texttt{assets/mt19937.js}  & Generador Mersenne Twister idéntico al \texttt{rand} de MATLAB \\ \hline
+\texttt{robot/ga-robot.js}  & Mapas, BFS, \texttt{decodificarRuta}, aptitud y AG \\ \hline
+\texttt{robot/app.js}       & Editor de mapas, animación, gráficas y experimentos \\ \hline
+\texttt{assets/chart.js}    & Graficador de convergencia sobre \texttt{<canvas>} \\ \hline
+\texttt{scripts/capture-figures.js} & Ejecuta la página en Chromium y genera las figuras del reporte \\ \hline
+\end{tabular}
+\caption{Organización del código.}
+\end{table}
+
+\subsection{Interfaz gráfica}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{robot_interfaz.png}
+\caption{Interfaz de la práctica 10 tras la corrida base: mapa con la mejor ruta del AG (rojo)
+y la ruta mínima BFS (amarillo), curva de convergencia, indicadores y resumen final.}
+\label{fig:interfaz}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Espacio de trabajo:} selector con los mapas de la práctica (base, densidad
+  baja, media, alta y U), mapa vacío o aleatorio, tamaño $N$ y edición con el ratón: un clic
+  o un arrastre pone o quita obstáculos. Se recalculan en vivo el porcentaje de obstáculos,
+  $d_M$, la ruta BFS y $L$.
+  \item \textbf{Algoritmo genético:} población, generaciones, $p_c$, $p_m$, élite, método de
+  selección (torneo o ruleta), factor de $L$, pesos $\alpha$, $\beta$, $\gamma$ y semilla.
+  \item \textbf{Ejecución:} Ejecutar, Pausa, Paso (una generación) y Reiniciar, con
+  velocidad ajustable.
+  \item \textbf{Experimentos:} la pestaña de la Fase 2 evalúa secuencias escritas a mano y
+  la de la Fase 4 corre las cinco semillas en los cuatro mapas.
+\end{itemize}
+
+\section{Fase 1: diseño del espacio de trabajo}
+
+Se eligió una cuadrícula de $12\times12$. La pared principal está formada por dos muros
+verticales que se traslapan: uno anclado al borde inferior en $x=5$ ($y=1\dots7$) y otro al
+borde superior en $x=8$ ($y=7\dots12$). Para rodear el primero el robot tiene que subir al menos a
+$y=8$, y para rodear el segundo tiene que bajar a $y\le6$, así que ninguna ruta que avance
+solo hacia la derecha y hacia arriba llega a la meta. El robot está obligado a bajar, y
+la ruta mínima resulta más larga que la distancia Manhattan. A la pared se agregaron 16
+obstáculos dispersos para llegar al $20\%$ de ocupación.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{robot_mapa_base.png}
+\caption{Espacio de trabajo de la Fase 1. Inicio en verde $(1,1)$, meta en rojo $(12,12)$ y,
+en línea punteada, la ruta mínima encontrada por BFS (26 movimientos).}
+\label{fig:mapa}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|}
+\hline
+\rowcolor{iberoblue}\hd{Característica} & \hd{Valor} \\ \hline
+Tamaño de la cuadrícula ($N\times N$)       & $12\times12$ ($144$ celdas) \\ \hline
+Número de obstáculos y porcentaje           & $29$ ($20.1\%$) \\ \hline
+Distancia Manhattan entre inicio y meta     & $22$ \\ \hline
+Longitud de la ruta mínima con obstáculos   & $26$ (BFS) \\ \hline
+\end{tabular}
+\caption{Cuadro 1. Características del espacio de trabajo.}
+\label{tbl:c1}
+\end{table}
+
+\begin{lstlisting}[style=js, caption={\texttt{ga-robot.js}: mapa de la Fase 1 y búsqueda en anchura.}]
+// Dos muros en "S" que se traslapan: ninguna ruta monotona los cruza.
+var WALL = vline(5, 1, 7).concat(vline(8, 7, 12));
+
+function baseMap() {
+  var cells = WALL.concat([
+    [3, 3], [2, 5], [3, 9], [2, 11], [7, 3], [10, 3], [11, 4], [10, 9],
+    [11, 10], [12, 6], [6, 10], [4, 11], [10, 6], [3, 6], [7, 10], [11, 12]
+  ]);
+  return fromCells(N_BASE, cells);           // mapa[y][x]: 0 libre, 1 obstaculo
+}
+
+/** Busqueda en anchura: longitud y celdas de la ruta minima (o null). */
+function bfs(map, start, goal) {
+  var N = sizeOf(map), prev = {}, key = function (x, y) { return y * (N + 1) + x; };
+  var queue = [start], head = 0, seen = {};
+  seen[key(start[0], start[1])] = true;
+  while (head < queue.length) {
+    var cur = queue[head++];
+    if (cur[0] === goal[0] && cur[1] === goal[1]) {
+      var path = [cur], k = key(cur[0], cur[1]);
+      while (prev[k]) { path.unshift(prev[k]); k = key(prev[k][0], prev[k][1]); }
+      return { length: path.length - 1, path: path };
+    }
+    for (var g = 1; g <= 4; g++) {
+      var nx = cur[0] + MOVES[g][0], ny = cur[1] + MOVES[g][1];
+      if (isFree(map, nx, ny) && !seen[key(nx, ny)]) {
+        seen[key(nx, ny)] = true; prev[key(nx, ny)] = cur; queue.push([nx, ny]);
+      }
+    }
+  }
+  return null;
+}
+\end{lstlisting}
+
+\section{Fase 2: codificación y función de aptitud}
+
+\subsection{Decodificación}
+
+\begin{lstlisting}[style=js, caption={\texttt{ga-robot.js}: \texttt{decodificarRuta} y aptitud (ecuación~\ref{eq:aptitud}).}]
+var MOVES = { 1: [0, 1], 2: [0, -1], 3: [-1, 0], 4: [1, 0] };  // arriba, abajo, izq, der
+
+function decodificarRuta(ind, map, start, goal) {
+  var x = start[0], y = start[1], pasos = 0, col = 0, path = [[x, y]], used = 0;
+  var llego = (x === goal[0] && y === goal[1]);
+  for (var i = 0; i < ind.length && !llego; i++) {
+    used++;
+    var nx = x + MOVES[ind[i]][0], ny = y + MOVES[ind[i]][1];
+    if (isFree(map, nx, ny)) { x = nx; y = ny; pasos++; path.push([x, y]); }
+    else col++;                               // choca: se queda en su lugar
+    if (x === goal[0] && y === goal[1]) llego = true;   // se detiene en la meta
+  }
+  return { pos: [x, y], pasos: pasos, colisiones: col, path: path, llego: llego, genesUsados: used };
+}
+
+function aptitud(dec, goal, w) {
+  return w.alpha * manhattan(dec.pos, goal) + w.beta * dec.pasos + w.gamma * dec.colisiones;
+}
+\end{lstlisting}
+
+\subsection{Elección de los pesos}
+
+\begin{itemize}
+  \item $\alpha = 10$. Un paso que acerca al robot a la meta cambia la aptitud en
+  $-\alpha+\beta=-9$ y uno que lo aleja en $+\alpha+\beta=+11$. El término de distancia
+  domina y el AG siempre prefiere avanzar hacia la meta.
+  \item $\beta = 1$. Entre las rutas que llegan, $d_M=0$ y $F=\text{pasos}+2\,\text{colisiones}$:
+  gana la más corta. El peso es bajo para no castigar los rodeos que exigen los obstáculos.
+  \item $\gamma = 2$. Una colisión no mueve al robot pero gasta un gen. Con $\gamma>\beta$ un
+  choque cuesta más que un paso útil y se favorecen secuencias limpias, pero sigue muy por
+  debajo de $\alpha$ para que el AG pueda explorar junto a las paredes.
+\end{itemize}
+
+Una limitación de esta elección es que no garantiza estrictamente que llegar a la meta sea
+mejor que quedarse cerca: una ruta que termina a una celda de la meta con 20 pasos
+($F=30$) supera a una que llega con 36 pasos y 2 choques ($F=40$). Para medir el efecto se
+repitió la Fase 4 con $\alpha=100$, que sí lo garantiza en la práctica (Cuadro~\ref{tbl:alpha}).
+
+\subsection{Pruebas con secuencias escritas a mano}
+
+Las secuencias se probaron en la pestaña ``Fase 2'' de la aplicación sobre el mapa base. Los
+dígitos son los códigos de movimiento.
+
+\begin{itemize}
+  \item \textbf{Llega sin chocar} (26 genes, ruta BFS):\\
+  \texttt{11111114444422444111114441}
+  \item \textbf{Choca con un obstáculo} (28 genes: avanza a la derecha hasta golpear dos
+  veces el muro $x=5$ y luego sigue la ruta mínima):\\ \texttt{4444411111114422444111114441}
+  \item \textbf{No llega} (11 genes: sube 6, intenta 4 a la derecha y choca, baja 1):\\
+  \texttt{11111144442}
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\rowcolor{iberoblue}\hd{Secuencia de prueba} & \hd{Posición final} & \hd{$d_M$ a la meta} & \hd{Pasos} & \hd{Colisiones} & \hd{Aptitud $F$} \\ \hline
+Llega a la meta sin chocar & $(12,12)$ & $0$  & $26$ & $0$ & $26$  \\ \hline
+Choca con un obstáculo     & $(12,12)$ & $0$  & $26$ & $2$ & $30$  \\ \hline
+No llega a la meta         & $(4,6)$   & $14$ & $10$ & $1$ & $152$ \\ \hline
+\end{tabular}
+\caption{Cuadro 2. Pruebas de la función de aptitud ($\alpha=10$, $\beta=1$, $\gamma=2$).}
+\label{tbl:c2}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{robot_f2.png}
+\caption{Trayectorias decodificadas de las tres secuencias de prueba.}
+\label{fig:f2}
+\end{figure}
+
+Los valores coinciden con el cálculo a mano. En la tercera secuencia, por ejemplo, el robot
+sube de $(1,1)$ a $(1,7)$, avanza a $(4,7)$, choca con $(5,7)$ y baja a $(4,6)$:
+$F=10(8+6)+10+2=152$. La ruta que llega sin chocar obtiene la menor aptitud posible en este
+mapa, igual a la longitud de la ruta mínima.
+
+\section{Fase 3: algoritmo genético}
+
+\begin{lstlisting}[style=js, caption={\texttt{ga-robot.js}: cruza de un punto y mutación por cambio de gen dentro de \texttt{step}.}]
+// Cruza de un punto
+for (i = 0; i + 1 < pool.length; i += 2) {
+  var a = pool[i], b = pool[i + 1];
+  if (rng.rand() < o.pc) {
+    var cut = rng.randi(L - 1);                       // punto de corte en 1..L-1
+    off[i] = a.slice(0, cut).concat(b.slice(cut));
+    off[i + 1] = b.slice(0, cut).concat(a.slice(cut));
+  } else { off[i] = a; off[i + 1] = b; }
+}
+// Mutacion por cambio aleatorio de gen (pm por gen)
+for (i = 0; i < off.length; i++) {
+  for (j = 0; j < L; j++) {
+    if (rng.rand() < o.pm) {
+      var g = rng.randi(3);                           // otro valor distinto al actual
+      off[i][j] = g >= off[i][j] ? g + 1 : g;
+    }
+  }
+}
+this.pop = elite.concat(off);                         // elitismo + descendencia
+\end{lstlisting}
+
+La selección es por torneo de tamaño 3 (la interfaz también ofrece ruleta con aptitud
+$1/(1+F)$). Con los parámetros base y la semilla 7 se obtuvo:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{robot_base.png}
+\caption{Corrida base sobre el mapa de la Fase 1: mejor ruta final (azul) frente a la ruta
+mínima BFS (naranja punteada) y evolución de la mejor aptitud y de la aptitud promedio.}
+\label{fig:base}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|}
+\hline
+\rowcolor{iberoblue}\hd{Indicador} & \hd{Valor} \\ \hline
+Mejor aptitud en la generación 1        & $149$ \\ \hline
+Mejor aptitud final                     & $40$ \\ \hline
+¿Llega a la meta?                       & Sí, $(12,12)$ \\ \hline
+Pasos / colisiones                      & $36$ / $2$ \\ \hline
+Genes utilizados                        & $38$ de $44$ \\ \hline
+Generación de convergencia              & $169$ \\ \hline
+Ruta mínima (BFS)                       & $26$ movimientos \\ \hline
+\end{tabular}
+\caption{Resultado de la corrida base (semilla 7).}
+\label{tbl:base}
+\end{table}
+
+Secuencia de movimientos de la mejor ruta (A = arriba, B = abajo, I = izquierda, D = derecha):
+\begin{center}
+\small\texttt{A D I A A A A I A D A B D I D A B A D D A D B B D D B D D A D D A D A A A A}
+\end{center}
+
+La ruta encontrada llega a la meta con 36 pasos, 10 más que la ruta mínima. La diferencia se
+debe a pares de movimientos que se anulan (por ejemplo \texttt{D I} y \texttt{A B}) y a un
+rodeo por arriba del muro $x=5$ que sube hasta $y=9$ cuando bastaba $y=8$. Como cada
+movimiento redundante cuesta solo $\beta=1$, la presión para eliminarlos es débil comparada
+con la de llegar a la meta ($\alpha=10$). La curva de convergencia muestra dos etapas: una
+caída rápida en las primeras generaciones, cuando el AG aprende a acercarse a la meta, y una
+meseta larga ($F\approx97$, robot atorado a unas 8 celdas de la meta frente al segundo muro)
+que se rompe hacia la generación 92, cuando una cruza combina un prefijo que rodea el primer
+muro con un sufijo que baja para rodear el segundo.
+
+\section{Fase 4: experimentación con obstáculos}
+
+Se construyeron tres variantes del mapa con aproximadamente $10\%$, $20\%$ y $30\%$ de
+obstáculos. Todas conservan la pared en S y completan el porcentaje con celdas al azar
+(semillas fijas 10, 20 y 30), verificando con BFS que exista ruta. El cuarto mapa tiene un
+obstáculo en forma de U: base horizontal en $y=10$ (del lado de la meta) y brazos en $x=2$ y
+$x=11$ que bajan hasta $y=2$, de modo que la boca mira hacia el inicio y la dirección que
+sugiere la distancia Manhattan mete al robot dentro de la U.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.24\textwidth]{robot_mapa_d10.png}\hfill
+\includegraphics[width=0.24\textwidth]{robot_mapa_d20.png}\hfill
+\includegraphics[width=0.24\textwidth]{robot_mapa_d30.png}\hfill
+\includegraphics[width=0.24\textwidth]{robot_mapa_u.png}
+\caption{Mapas de la Fase 4 con su ruta mínima BFS: densidad baja ($9.7\%$), media ($20.1\%$),
+alta ($29.9\%$) y obstáculo en U ($18.1\%$).}
+\label{fig:mapas}
+\end{figure}
+
+Cada mapa se resolvió 5 veces con las semillas 1 a 5 y los parámetros base. La generación de
+convergencia se define como la primera generación en que aparece la mejor aptitud final, y
+los pasos promedio incluyen las corridas que no llegaron.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\rowcolor{iberoblue}\hd{Mapa} & \hd{Obst.\ (\%)} & \hd{Llegan (de 5)} & \hd{Pasos prom.} & \hd{Ruta mínima} & \hd{Gen.\ conv.\ prom.} \\ \hline
+Densidad baja    & $9.7$  & $5$ & $36.8$ & $26$ & $87.0$  \\ \hline
+Densidad media   & $20.1$ & $5$ & $38.8$ & $26$ & $138.4$ \\ \hline
+Densidad alta    & $29.9$ & $0$ & $42.2$ & $32$ & $63.0$  \\ \hline
+Obstáculo en U   & $18.1$ & $5$ & $26.0$ & $22$ & $90.0$  \\ \hline
+\end{tabular}
+\caption{Cuadro 3. Desempeño según el tipo de mapa ($L=44$).}
+\label{tbl:c3}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{robot_f4.png}
+\caption{Mejor ruta de las cinco corridas en cada mapa (azul) y ruta mínima BFS (naranja).
+En densidad alta ninguna corrida llegó a la meta.}
+\label{fig:f4}
+\end{figure}
+
+\subsection{Experimentos adicionales}
+
+\textbf{Cromosoma más largo.} En densidad alta la ruta mínima es de 32 movimientos y el
+cromosoma solo tiene 44 genes, así que el AG dispone de apenas 12 genes de holgura para
+choques y rodeos. Se repitió la fase con $L = 3\,d_M = 66$:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\rowcolor{iberoblue}\hd{Mapa} & \hd{Llegan (de 5)} & \hd{Pasos prom.} & \hd{Ruta mínima} & \hd{Gen.\ conv.\ prom.} \\ \hline
+Densidad baja    & $5$ & $42.8$ & $26$ & $112.8$ \\ \hline
+Densidad media   & $5$ & $52.4$ & $26$ & $120.0$ \\ \hline
+Densidad alta    & $1$ & $59.2$ & $32$ & $110.8$ \\ \hline
+Obstáculo en U   & $5$ & $26.4$ & $22$ & $111.6$ \\ \hline
+\end{tabular}
+\caption{Desempeño con $L = 3\,d_M = 66$.}
+\label{tbl:l3}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{robot_f4_L3.png}
+\caption{Mejores rutas con $L=66$: en densidad alta una corrida ya llega a la meta, a costa
+de rutas más largas en todos los mapas.}
+\label{fig:f4l3}
+\end{figure}
+
+\textbf{Sensibilidad a $\alpha$.} Para comprobar la limitación señalada en la Fase 2 se
+corrió el mismo protocolo con $\alpha=100$:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\rowcolor{iberoblue}\hd{Mapa} & \hd{Llegan, $\alpha=10$} & \hd{Llegan, $\alpha=100$} & \hd{Pasos, $\alpha=10$} & \hd{Pasos, $\alpha=100$} \\ \hline
+Base (Fase 1)    & $4$ & $5$ & $36.6$ & $36.0$ \\ \hline
+Densidad baja    & $5$ & $5$ & $36.8$ & $38.0$ \\ \hline
+Densidad media   & $5$ & $4$ & $38.8$ & $38.8$ \\ \hline
+Densidad alta    & $0$ & $0$ & $42.2$ & $43.0$ \\ \hline
+Obstáculo en U   & $5$ & $5$ & $26.0$ & $24.8$ \\ \hline
+\end{tabular}
+\caption{Efecto del peso $\alpha$ (semillas 1 a 5, $L=44$).}
+\label{tbl:alpha}
+\end{table}
+
+Los resultados prácticamente no cambian. Lo que limita al AG no es la escala de los pesos
+sino la forma del paisaje de aptitud que define la distancia Manhattan.
+
+\section{Discusión}
+
+\begin{itemize}
+  \item \textbf{La distancia Manhattan como guía engañosa.} La aptitud premia acercarse
+  a la meta en línea recta, pero la pared en S obliga a alejarse de ella (bajar) para
+  rodear el segundo muro. Esos movimientos empeoran temporalmente la aptitud, de modo que la
+  población se acumula frente al muro (meseta de $F\approx100$ en la Figura~\ref{fig:base})
+  hasta que una cruza afortunada combina las dos mitades correctas. Es un problema
+  \emph{engañoso}: la información local apunta en dirección contraria a la solución.
+
+  \item \textbf{Densidad y convergencia.} Al pasar de $10\%$ a $20\%$ de obstáculos todas
+  las corridas siguieron llegando, pero la convergencia tardó $59\%$ más (de $87$ a $138$
+  generaciones). Con $30\%$ ninguna corrida llegó, y la generación de convergencia
+  \emph{baja} a $63$: el AG no converge más rápido, se estanca antes en un óptimo local. Una
+  generación de convergencia temprana con mala aptitud es síntoma de convergencia prematura.
+
+  \item \textbf{Holgura del cromosoma.} En densidad alta la ruta mínima consume 32 de los 44
+  genes. Alargar el cromosoma a 66 genes permitió que una corrida llegara, pero aumentó los
+  pasos en todos los mapas, porque los genes sobrantes se llenan de movimientos que se anulan
+  y $\beta=1$ no basta para depurarlos. Una mejora natural sería una etapa de limpieza que
+  elimine pares opuestos consecutivos o un cromosoma de longitud variable.
+
+  \item \textbf{El obstáculo en U.} Contra lo esperado, la U fue el mapa con mejores rutas
+  ($26$ pasos en promedio frente a una mínima de $22$). Los corredores exteriores de la U
+  (columna $x=1$ y fila $y=11$) son monótonos, así que la ruta mínima sigue siendo igual a
+  $d_M$ y no hay que retroceder. La U sí atrae a los individuos de las primeras generaciones,
+  cuyo mejor punto local es el fondo de la U ($d_M=5$ en $(10,9)$); esto se refleja en una
+  convergencia más lenta que en densidad baja. La trampa sería mucho más severa si la U
+  bloqueara los corredores y obligara a retroceder, como ocurre con la pared en S.
+
+  \item \textbf{Comparación con BFS.} Para un mapa conocido y estático, BFS encuentra la
+  ruta óptima en microsegundos. El AG tiene sentido cuando la evaluación es más compleja que
+  contar celdas (consumo de energía, giros, mapas dinámicos), pero en este problema sirve
+  principalmente para entender cómo el diseño de la aptitud determina el éxito de la
+  búsqueda.
+\end{itemize}
+
+\section{Conclusiones}
+
+\begin{enumerate}
+  \item Se diseñó un espacio de trabajo de $12\times12$ con $20.1\%$ de obstáculos y una pared
+  en S que hace la ruta mínima (26 movimientos, verificada con BFS) más larga que la
+  distancia Manhattan (22).
+  \item Se implementaron la codificación de movimientos de cuatro vecinos,
+  \texttt{decodificarRuta} y la aptitud $F=10\,d_M+\text{pasos}+2\,\text{colisiones}$,
+  validadas con tres secuencias de prueba cuyos resultados coinciden con el cálculo a mano.
+  \item El AG con torneo, cruza de un punto, mutación por gen y elitismo llevó al robot a la
+  meta en el mapa base con 36 pasos y 2 colisiones; el exceso sobre la ruta mínima se debe a
+  movimientos redundantes que $\beta$ castiga poco.
+  \item El desempeño se degrada con la densidad: con $10\%$ y $20\%$ de obstáculos llegaron
+  las 5 corridas, con $30\%$ ninguna, y alargar el cromosoma solo lo mejora parcialmente.
+  \item Todo el trabajo se publicó como una aplicación web interactiva que permite editar
+  mapas, cambiar los pesos de la aptitud y repetir cada experimento en el navegador.
+\end{enumerate}
+
+\section*{Declaración sobre el uso de inteligencia artificial}
+
+Durante el desarrollo de esta práctica se utilizó Claude (Anthropic, 2026) como herramienta
+de apoyo para implementar el algoritmo genético y la búsqueda en anchura en JavaScript,
+desarrollar la interfaz gráfica interactiva publicada en GitHub Pages, automatizar la
+ejecución de los experimentos y redactar y estructurar este documento. El diseño de los
+mapas, la elección de los pesos de la aptitud, la revisión del código y la interpretación de
+los resultados fueron revisados y validados por el autor.
+
+\section{Referencias}
+
+\begin{itemize}
+  \item Holland, J. H. (1975). \emph{Adaptation in Natural and Artificial Systems}.
+  University of Michigan Press.
+  \item Goldberg, D. E. (1989). \emph{Genetic Algorithms in Search, Optimization and
+  Machine Learning}. Addison-Wesley.
+  \item Cormen, T. H., Leiserson, C. E., Rivest, R. L., \& Stein, C. (2009).
+  \emph{Introduction to Algorithms} (3a~ed.). MIT Press. Sección 22.2: búsqueda en anchura.
+  \item LaValle, S. M. (2006). \emph{Planning Algorithms}. Cambridge University Press.
+  \item Matsumoto, M., \& Nishimura, T. (1998). Mersenne Twister: a 623-dimensionally
+  equidistributed uniform pseudo-random number generator. \emph{ACM Transactions on
+  Modeling and Computer Simulation}, 8(1), 3--30.
+  \item Universidad Iberoamericana, DEII. (2026). \emph{Práctica de Laboratorio: Planeación
+  de Rutas de un Robot con Algoritmo Genético y Distancia Manhattan}.
+  \item Anthropic. (2026). \emph{Claude} [Modelo de lenguaje de gran escala].
+  \url{https://claude.ai}
+\end{itemize}
+
+\end{document}

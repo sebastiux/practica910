@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Algoritmos genéticos IBERO</title>
+  <meta name="description" content="Prácticas 9 y 10 de algoritmos genéticos: agente viajero (TSP) y planeación de rutas de un robot con distancia Manhattan.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Metal+Mania&family=Oswald:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/theme.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><span class="logo">IBERO</span><h1>Algoritmos genéticos</h1></a>
+  <nav>
+    <a href="./" class="active">Inicio</a>
+    <a href="tsp/">Práctica 9 · TSP</a>
+    <a href="robot/">Práctica 10 · Robot</a>
+    <button id="themeToggle" type="button" aria-label="Cambiar tema">☀ Claro</button>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <h2>Algoritmos Genéticos</h2>
+    <p>Universidad Iberoamericana · Departamento de Estudios en Ingeniería para la Innovación (DEII) · IMSC.
+      Las prácticas 9 y 10, planteadas originalmente para MATLAB, convertidas en simulaciones web interactivas
+      que corren por completo en el navegador.</p>
+    <div class="up">Up the Irons!</div>
+  </section>
+  <div class="home-grid">
+    <div class="card">
+      <span class="num">9</span>
+      <h2>Agente viajero (TSP) <span class="song">Rime of the Ancient Mariner</span></h2>
+      <p>Permutaciones, ruleta con aptitud 1/D, ruleta escalada, torneo, cruza por orden (OX), mutación por inversión
+        y elitismo. Animación de la mejor ruta, curva de convergencia y los experimentos de las fases 2 a 4
+        (parámetros, ruleta contra torneo y escalamiento a 30 y 50 puntos).</p>
+      <a class="big" href="tsp/">Abrir la práctica 9 →</a>
+    </div>
+    <div class="card">
+      <span class="num">10</span>
+      <h2>Rutas de un robot <span class="song">The Trooper</span></h2>
+      <p>Editor de cuadrícula con obstáculos, BFS para la ruta mínima, cromosomas de movimientos de 4 vecinos,
+        aptitud F = α·d<sub>M</sub> + β·pasos + γ·colisiones, pruebas de la función de aptitud y comparación entre
+        mapas de densidad baja, media, alta y con obstáculo en U.</p>
+      <a class="big" href="robot/">Abrir la práctica 10 →</a>
+    </div>
+  </div>
+</main>
+<footer>Universidad Iberoamericana · IMSC · Prácticas 9 y 10 de algoritmos genéticos · Desarrollado con apoyo de Claude (Anthropic) <span class="up">Up the Irons!</span></footer>
+</body>
+</html>

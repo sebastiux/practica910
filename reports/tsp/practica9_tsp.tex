@@ -1,0 +1,724 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{graphicx}
+\graphicspath{ {images/} }
+\usepackage{float}
+\usepackage[margin=2cm]{geometry}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{titlesec}
+\usepackage[table,xcdraw]{xcolor}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows, calc, decorations.pathreplacing, positioning}
+
+% Color institucional IBERO
+\definecolor{iberoblue}{HTML}{003087}
+
+\lstset{
+    breaklines=true,
+    breakatwhitespace=true,
+    keepspaces=true,
+    breakindent=0pt,
+    postbreak=\mbox{\textcolor{red}{$\hookrightarrow$}\space},
+}
+
+\definecolor{mlblue}{rgb}{0.0, 0.0, 0.55}
+\definecolor{mlpurple}{rgb}{0.6, 0.1, 0.6}
+\definecolor{mlcomment}{rgb}{0.30, 0.50, 0.30}
+
+\lstdefinestyle{matlab}{
+  language=Matlab,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{mlblue}\bfseries,
+  commentstyle=\color{mlcomment}\itshape,
+  stringstyle=\color{mlpurple},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+  numbersep=5pt,
+  backgroundcolor=\color{gray!10},
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  frame=single,
+  rulecolor=\color{black},
+  tabsize=2,
+  captionpos=b,
+  breaklines=true,
+  breakatwhitespace=false
+}
+
+% Estilo para el codigo JavaScript de la implementacion web
+\lstdefinelanguage{JavaScript}{
+  keywords={function, var, let, const, return, if, else, for, while, new, this, true, false, null, typeof, break, prototype},
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]', morestring=[b]"
+}
+\lstdefinestyle{js}{
+  style=matlab,
+  language=JavaScript,
+  basicstyle=\ttfamily\footnotesize,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+}
+
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{6pt}
+\setlength{\parskip}{0.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\thepage}
+
+\newcommand{\hd}[1]{\textcolor{white}{\textbf{#1}}}
+
+\title{\textbf{Práctica 9: Algoritmo genético para el problema\\del agente viajero (TSP)\\Implementación web interactiva}}
+\author{Carlos Ortega}
+\date{\today}
+
+\begin{document}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.4\textwidth]{images/IBERO-IE}
+\end{figure}
+
+\vspace{1cm}
+
+\maketitle
+\thispagestyle{fancy}
+
+\begin{center}
+\large{\textbf{Universidad Iberoamericana}}\\
+\large{Ingeniería en Mecatrónica y Sistemas Ciberfísicos}\\
+\large{Redes Neuronales Artificiales}\\
+\large{Otoño 2026}\\
+\end{center}
+
+\section*{Introducción}
+
+El problema del agente viajero (TSP, \emph{Traveling Salesman Problem}) consiste en
+encontrar el recorrido cerrado más corto que visita $N$ puntos exactamente una vez y
+regresa al punto de partida. Es un problema de optimización combinatoria NP-difícil: el
+número de recorridos distintos crece como $(N-1)!/2$, de modo que para los 18 puntos de
+esta práctica existen del orden de $1.8\times10^{14}$ rutas y la búsqueda exhaustiva deja de
+ser viable. Los algoritmos genéticos (AG) atacan este tipo de problemas imitando la
+selección natural: una población de soluciones candidatas se recombina y muta generación
+tras generación, y las mejores sobreviven.
+
+La práctica plantea ejecutar y analizar el script \texttt{ag\_tsp.m} en MATLAB. En lugar
+de ello, el algoritmo se tradujo línea por línea a JavaScript y se publicó como una
+aplicación web interactiva en GitHub Pages, de modo que cualquier persona puede ejecutar el
+AG en el navegador, modificar los parámetros, mover los puntos con el ratón y reproducir los
+experimentos de las cuatro fases sin instalar nada:
+
+\begin{center}
+\url{https://sebastiux.github.io/practica910/tsp/}
+\end{center}
+
+Para que los resultados sean comparables con los de MATLAB se implementó el mismo generador
+de números aleatorios (Mersenne Twister MT19937 con conversión de 53 bits), por lo que la
+instrucción equivalente a \texttt{rng(7); 100*rand(18,2)} produce exactamente las mismas 18
+coordenadas que el script original.
+
+\section{Especificaciones de diseño}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|l|}
+\hline
+\rowcolor{iberoblue}\hd{Parámetro} & \hd{Valor base} & \hd{Significado} \\ \hline
+\texttt{nCiudades} & $18$   & Número de puntos a visitar               \\ \hline
+\texttt{tamArea}   & $100$  & Lado del área cuadrada                   \\ \hline
+\texttt{tamPob}    & $80$   & Rutas por generación (par)               \\ \hline
+\texttt{maxGen}    & $150$  & Número de generaciones                   \\ \hline
+\texttt{pc}        & $0.85$ & Probabilidad de cruza                    \\ \hline
+\texttt{pm}        & $0.25$ & Probabilidad de mutación por individuo   \\ \hline
+\texttt{nElite}    & $2$    & Rutas de élite                           \\ \hline
+Semilla            & $7$    & \texttt{rng(7)}, Mersenne Twister        \\ \hline
+Plataforma         & Web    & HTML5 Canvas + JavaScript, sin dependencias \\ \hline
+\end{tabular}
+\caption{Parámetros base del algoritmo genético.}
+\end{table}
+
+\section{Marco teórico}
+
+\subsection{Representación y función de costo}
+
+Cada individuo es una permutación $\mathbf{r}=(r_1,\dots,r_N)$ de los números $1$ a $N$ y su
+costo es la distancia total del recorrido cerrado:
+\begin{equation}
+D(\mathbf{r}) \;=\; \sum_{k=1}^{N-1} d\!\left(r_k, r_{k+1}\right) + d\!\left(r_N, r_1\right),
+\label{eq:costo}
+\end{equation}
+donde $d(i,j)$ es la distancia euclidiana entre los puntos $i$ y $j$, precalculada en la
+matriz \texttt{distMatrix}. Se busca minimizar $D$.
+
+\subsection{Selección}
+
+\textbf{Ruleta.} El costo se transforma en aptitud y cada ruta recibe una probabilidad de
+ser elegida como padre proporcional a ella:
+\begin{equation}
+f_i = \frac{1}{D_i}, \qquad p_i = \frac{f_i}{\sum_{j=1}^{M} f_j},
+\label{eq:ruleta}
+\end{equation}
+con $M$ el tamaño de la población. \textbf{Torneo.} Se eligen $k$ individuos al azar y el
+de menor distancia gana; repetir el proceso llena el grupo de apareamiento.
+
+\subsection{Operadores genéticos}
+
+\begin{itemize}
+  \item \textbf{Elitismo:} las \texttt{nElite} mejores rutas pasan intactas a la siguiente
+  generación, de modo que la mejor distancia nunca empeora.
+  \item \textbf{Cruza por orden (OX):} el hijo copia un tramo contiguo del padre~1 y completa
+  las posiciones restantes con los puntos del padre~2 en el orden en que aparecen, omitiendo
+  los repetidos. El hijo siempre es una permutación válida.
+  \item \textbf{Mutación por inversión:} invierte el tramo comprendido entre dos posiciones
+  aleatorias. Si el tramo corresponde a dos aristas que se cruzan, la inversión las
+  ``desenreda'' (es el movimiento 2-opt).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.55cm,
+  box/.style={rectangle, rounded corners=3pt, draw=iberoblue, very thick, fill=iberoblue!8,
+              minimum width=2.7cm, minimum height=1.05cm, align=center, font=\small},
+  arr/.style={-{latex}, thick, iberoblue}]
+\node[box] (eval) {1. Evaluar\\$D(\mathbf{r})$ de cada ruta};
+\node[box, right=of eval] (elite) {2. Elitismo\\copiar las mejores};
+\node[box, right=of elite] (sel) {3. Selección\\ruleta o torneo};
+\node[box, below=of sel] (cx) {4. Cruza OX\\con prob.\ $p_c$};
+\node[box, left=of cx] (mut) {5. Mutación\\inversión, $p_m$};
+\node[box, left=of mut] (new) {6. Nueva\\población};
+\draw[arr] (eval) -- (elite);
+\draw[arr] (elite) -- (sel);
+\draw[arr] (sel) -- (cx);
+\draw[arr] (cx) -- (mut);
+\draw[arr] (mut) -- (new);
+\draw[arr] (new) -- (eval);
+\end{tikzpicture}
+\caption{Ciclo evolutivo de \texttt{ag\_tsp.m}: seis pasos que se repiten \texttt{maxGen} veces.}
+\label{fig:ciclo}
+\end{figure}
+
+\section{Implementación web}
+
+\subsection{Arquitectura}
+
+La aplicación se compone de archivos estáticos servidos por GitHub Pages, sin servidor ni
+bibliotecas externas:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|l|}
+\hline
+\rowcolor{iberoblue}\hd{Archivo} & \hd{Función} \\ \hline
+\texttt{assets/mt19937.js} & Generador Mersenne Twister idéntico al \texttt{rand} de MATLAB \\ \hline
+\texttt{tsp/ga-tsp.js}     & Núcleo del AG: costo, ruleta, torneo, OX, inversión, elitismo \\ \hline
+\texttt{tsp/app.js}        & Interfaz: animación, gráficas, edición de puntos y experimentos \\ \hline
+\texttt{assets/chart.js}   & Graficador de convergencia sobre \texttt{<canvas>} \\ \hline
+\texttt{scripts/capture-figures.js} & Ejecuta la página en Chromium y genera las figuras de este reporte \\ \hline
+\end{tabular}
+\caption{Organización del código.}
+\end{table}
+
+El núcleo \texttt{ga-tsp.js} es el mismo archivo que usa el navegador y el que se ejecutó
+para obtener los cuadros de este reporte, de modo que cualquier número aquí reportado puede
+reproducirse en la página con la misma semilla. La correspondencia con el script de MATLAB
+es directa:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|l|}
+\hline
+\rowcolor{iberoblue}\hd{MATLAB (\texttt{ag\_tsp.m})} & \hd{JavaScript (\texttt{ga-tsp.js})} \\ \hline
+\texttt{rng(7); rand}                 & \texttt{new MT19937(7).rand()} \\ \hline
+\texttt{calcTourDistance}             & \texttt{tourDistance} \\ \hline
+\texttt{cumsum}/\texttt{find} (ruleta) & \texttt{\_select} con acumulado y búsqueda lineal \\ \hline
+\texttt{orderCrossover}               & \texttt{orderCrossover} \\ \hline
+\texttt{fliplr(offspring(i,a:b))}     & \texttt{inversionMutation} \\ \hline
+\texttt{for gen = 1:maxGen}           & \texttt{TSPGA.prototype.step} (una generación por llamada) \\ \hline
+\texttt{subplot}, \texttt{plot}, \texttt{drawnow} & \texttt{drawRoute}, \texttt{lineChart} sobre \texttt{<canvas>} \\ \hline
+\texttt{tic}/\texttt{toc}             & \texttt{performance.now()} \\ \hline
+\end{tabular}
+\caption{Equivalencia entre la versión de MATLAB y la versión web.}
+\end{table}
+
+La verificación del generador se hizo comparando los primeros valores contra la
+implementación de referencia: con semilla 7 los primeros números son $0.076308$,
+$0.779919$, $0.438409$, $\dots$, iguales a los que entrega MATLAB, por lo que el primer
+punto es $(7.63,\,93.12)$ en ambas plataformas. Las funciones \texttt{randperm} y
+\texttt{randi} de MATLAB usan algoritmos internos propios, de modo que a partir de la
+población inicial la secuencia aleatoria ya no coincide número a número; el problema
+(los puntos) sí es idéntico.
+
+\subsection{Interfaz gráfica}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{web_portada.png}
+\caption{Portada del sitio en GitHub Pages con las prácticas 9 y 10.}
+\label{fig:portada}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{tsp_interfaz.png}
+\caption{Interfaz de la práctica 9 al terminar la corrida base. A la izquierda los
+parámetros (tamaño de población, generaciones, $p_c$, $p_m$, élite, semilla y método de
+selección) y la velocidad de animación; al centro la mejor ruta y la convergencia en tiempo
+real, los indicadores del Cuadro~1 y el resumen equivalente a la salida en consola de MATLAB.}
+\label{fig:interfaz}
+\end{figure}
+
+Las funciones de la interfaz son:
+\begin{itemize}
+  \item \textbf{Ejecutar / Pausa / Paso / Reiniciar:} controlan el ciclo evolutivo; ``Paso''
+  avanza exactamente una generación, útil para explicar el algoritmo en clase.
+  \item \textbf{Velocidad:} pausa entre generaciones (30~ms reproduce el \texttt{pause(0.03)}
+  del script; 0 la elimina).
+  \item \textbf{Edición de puntos:} con la simulación detenida, un clic agrega un punto y
+  Shift+clic lo elimina, para construir instancias propias.
+  \item \textbf{Experimentos:} pestañas que ejecutan automáticamente las fases 2, 3 y 4 y
+  llenan los cuadros y gráficas correspondientes.
+\end{itemize}
+
+\section{Código fuente}
+
+\begin{lstlisting}[style=js, caption={Generador MT19937: conversión de 53 bits, igual a \texttt{rand} de MATLAB.}]
+MT19937.prototype.rand = function () {
+  var a = this.int32() >>> 5, b = this.int32() >>> 6;
+  return (a * 67108864 + b) / 9007199254740992;
+};
+\end{lstlisting}
+
+\begin{lstlisting}[style=js, caption={\texttt{ga-tsp.js}: costo, cruza OX y mutación por inversión.}]
+/** Ecuacion (1): distancia del recorrido cerrado. Rutas en base 1. */
+function tourDistance(route, D) {
+  var n = route.length, total = 0;
+  if (n < 2) return 0;
+  for (var k = 0; k < n - 1; k++) total += D[route[k] - 1][route[k + 1] - 1];
+  return total + D[route[n - 1] - 1][route[0] - 1];
+}
+
+/** Cruza por orden (OX): tramo de p1, resto en el orden de p2. */
+function orderCrossover(p1, p2, rng) {
+  var n = p1.length, cut = rng.randpermK(n, 2).sort(function (a, b) { return a - b; });
+  var c1 = cut[0] - 1, c2 = cut[1] - 1, child = new Array(n), used = {}, i;
+  for (i = c1; i <= c2; i++) { child[i] = p1[i]; used[p1[i]] = true; }
+  var filtered = p2.filter(function (g) { return !used[g]; }), pos = 0;
+  for (i = 0; i < n; i++) if (i < c1 || i > c2) child[i] = filtered[pos++];
+  return child;
+}
+
+/** Mutacion por inversion de sub-ruta (fliplr del tramo a..b). */
+function inversionMutation(route, rng) {
+  var idx = rng.randpermK(route.length, 2).sort(function (a, b) { return a - b; });
+  var a = idx[0] - 1, b = idx[1] - 1;
+  while (a < b) { var t = route[a]; route[a] = route[b]; route[b] = t; a++; b--; }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=js, caption={\texttt{ga-tsp.js}: selección por torneo, ruleta ($1/D$) y ruleta escalada.}]
+TSPGA.prototype._select = function (count) {
+  var o = this.p, rng = this.rng, pool = [], i, j;
+  if (o.seleccion === 'torneo') {               // Fase 3
+    for (i = 0; i < count; i++) {
+      var win = -1;
+      for (j = 0; j < o.kTorneo; j++) {
+        var c = rng.randi(o.tamPob) - 1;
+        if (win < 0 || this.fitness[c] < this.fitness[win]) win = c;
+      }
+      pool.push(this.pop[win].slice());
+    }
+    return pool;
+  }
+  var apt;
+  if (o.seleccion === 'escalada') {             // propuesta de la pregunta 4
+    var dmax = Math.max.apply(null, this.fitness), dmin = Math.min.apply(null, this.fitness);
+    var eps = 0.05 * (dmax - dmin) + 1e-9;
+    apt = this.fitness.map(function (d) { return dmax - d + eps; });
+  } else {
+    apt = this.fitness.map(function (d) { return 1 / d; });   // ecuacion (2)
+  }
+  var total = apt.reduce(function (a, b) { return a + b; }, 0), acc = 0;
+  var cum = apt.map(function (a) { acc += a; return acc / total; });
+  for (i = 0; i < count; i++) {
+    var r = rng.rand(), sel = cum.length - 1;
+    for (j = 0; j < cum.length; j++) if (cum[j] >= r) { sel = j; break; }
+    pool.push(this.pop[sel].slice());
+  }
+  return pool;
+};
+\end{lstlisting}
+
+\begin{lstlisting}[style=js, caption={\texttt{ga-tsp.js}: una generación del ciclo evolutivo.}]
+TSPGA.prototype.step = function () {
+  if (this.done) return false;
+  var o = this.p, rng = this.rng, self = this, i;
+  this.bestHistory.push(this.bestDist);
+  this.meanHistory.push(this.meanDist);
+  // Elitismo
+  var order = this.fitness.map(function (f, idx) { return idx; })
+    .sort(function (a, b) { return self.fitness[a] - self.fitness[b]; });
+  var elite = order.slice(0, o.nElite).map(function (idx) { return self.pop[idx].slice(); });
+  // Seleccion
+  var pool = this._select(o.tamPob - o.nElite);
+  // Cruza OX
+  var off = new Array(pool.length);
+  for (i = 0; i + 1 < pool.length; i += 2) {
+    if (rng.rand() < o.pc) {
+      off[i] = orderCrossover(pool[i], pool[i + 1], rng);
+      off[i + 1] = orderCrossover(pool[i + 1], pool[i], rng);
+    } else { off[i] = pool[i]; off[i + 1] = pool[i + 1]; }
+  }
+  if (pool.length % 2 === 1) off[pool.length - 1] = pool[pool.length - 1];
+  // Mutacion por inversion
+  for (i = 0; i < off.length; i++) if (rng.rand() < o.pm) inversionMutation(off[i], rng);
+  // Nueva poblacion y evaluacion
+  this.pop = elite.concat(off);
+  this.fitness = this.pop.map(function (r) { return tourDistance(r, self.D); });
+  this.gen++;
+  this._updateBest();
+  if (this.gen >= o.maxGen) this.done = true;
+  return true;
+};
+\end{lstlisting}
+
+El código completo (incluida la interfaz) está en el repositorio
+\url{https://github.com/sebastiux/practica910}.
+
+\section{Resultados}
+
+\subsection{Fase 1: ejecución base}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.42\textwidth]{tsp_puntos.png}
+\caption{Los 18 puntos generados con la semilla 7 (mismas coordenadas que en MATLAB).}
+\label{fig:puntos}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{tsp_base.png}
+\caption{Corrida base: mejor ruta final (izquierda; el cuadro verde marca el punto de
+partida) y evolución de la mejor distancia y de la distancia promedio (derecha).}
+\label{fig:base}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|}
+\hline
+\rowcolor{iberoblue}\hd{Indicador} & \hd{Valor medido} \\ \hline
+Mejor distancia en la generación 1     & $764.70$ \\ \hline
+Mejor distancia final                  & $462.97$ \\ \hline
+Generación de la última mejora         & $128$    \\ \hline
+Distancia promedio final               & $739.06$ \\ \hline
+¿La ruta final tiene cruces? (sí/no)   & Sí (1 cruce: aristas $15\!-\!13$ y $17\!-\!2$) \\ \hline
+\end{tabular}
+\caption{Cuadro 1. Registro de la corrida base.}
+\label{tbl:c1}
+\end{table}
+
+Orden de visita impreso por la aplicación:
+\begin{center}
+\small\texttt{1 -> 14 -> 9 -> 15 -> 13 -> 8 -> 17 -> 2 -> 5 -> 16 -> 12 -> 11 -> 6 -> 3 -> 10 -> 18 -> 4 -> 7 -> 1}
+\end{center}
+
+La distancia se redujo un $39.5\%$ respecto a la mejor ruta aleatoria inicial. Sin
+embargo, la distancia promedio final ($739.06$) sigue muy por encima de la mejor: la
+población conserva mucha diversidad porque la ruleta con $1/D$ casi no distingue entre rutas
+buenas y malas (pregunta~4).
+
+\subsection{Fase 2: análisis de parámetros}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\rowcolor{iberoblue}\hd{Variación} & \hd{Mejor dist.\ final} & \hd{Gen.\ última mejora} & \hd{Dist.\ promedio final} & \hd{¿Cruces?} \\ \hline
+Base              & $462.97$ & $128$ & $739.06$ & sí \\ \hline
+$p_m = 0.05$      & $438.67$ & $131$ & $554.30$ & no \\ \hline
+$p_m = 0.60$      & $496.63$ & $77$  & $832.32$ & sí \\ \hline
+$n_{Elite} = 0$   & $667.39$ & $150^{*}$ & $915.34$ & sí \\ \hline
+$maxGen = 500$    & $436.32$ & $392$ & $684.05$ & no \\ \hline
+\end{tabular}
+\caption{Cuadro 2. Efecto de cambiar un solo parámetro (semilla 7, mismos puntos).
+$^{*}$Sin elitismo la mejor distancia no es monótona: el valor final aparece por primera
+vez en la última generación, pero durante la corrida se alcanzaron rutas mejores que luego
+se perdieron.}
+\label{tbl:c2}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{tsp_f2.png}
+\caption{Curvas de convergencia de cada variación. Sin elitismo (cuarta gráfica) la mejor
+distancia oscila en lugar de descender en escalones.}
+\label{fig:f2}
+\end{figure}
+
+\subsection{Fase 3: comparación de métodos de selección}
+
+El bloque de selección por ruleta se sustituyó por el torneo propuesto en la práctica
+($k=4$). En la aplicación basta elegir ``Torneo'' en el selector; el código equivalente al
+de MATLAB es la rama \texttt{'torneo'} de \texttt{\_select} mostrada arriba.
+
+\begin{lstlisting}[style=matlab, caption={Bloque de torneo de la práctica (MATLAB), traducido en \texttt{\_select}.}]
+kTorneo = 4; % Tamano del torneo
+for i = 1:(tamPob - nElite)
+    cand = randi(tamPob, [1, kTorneo]);
+    [~, winLocal] = min(fitness(cand));
+    matingPool(i, :) = pop(cand(winLocal), :);
+end
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\rowcolor{iberoblue}\hd{Semilla} & \hd{Ruleta: dist.\ final} & \hd{Torneo: dist.\ final} & \hd{Ruleta: últ.\ mejora} & \hd{Torneo: últ.\ mejora} \\ \hline
+$7$    & $462.97$ & $424.44$ & $128$ & $39$ \\ \hline
+$21$   & $408.41$ & $370.07$ & $134$ & $32$ \\ \hline
+$2026$ & $461.11$ & $412.06$ & $81$  & $25$ \\ \hline
+\end{tabular}
+\caption{Cuadro 3. Ruleta contra torneo con las mismas semillas (cada semilla genera sus propios puntos).}
+\label{tbl:c3}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{tsp_f3.png}
+\caption{Convergencia superpuesta de ruleta (azul) y torneo (naranja) para las tres
+semillas; línea continua: mejor distancia, línea punteada: distancia promedio.}
+\label{fig:f3}
+\end{figure}
+
+El torneo obtuvo una ruta más corta en las tres semillas (entre $8\%$ y $11\%$ menos
+distancia) y llegó a su mejor solución entre $3$ y $4$ veces más rápido. Además, su
+distancia promedio se pega a la mejor, señal de una presión de selección mucho mayor.
+
+\subsection{Fase 4: escalamiento del problema}
+
+Las corridas se hicieron sin animación (el equivalente a comentar \texttt{pause(0.03)}) y
+el tiempo se midió con \texttt{performance.now()} en Chromium. Primero se probaron valores
+cercanos a los base y después se ajustaron \texttt{tamPob} y \texttt{maxGen}, manteniendo la
+ruleta del script original, hasta obtener rutas sin cruces.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\rowcolor{iberoblue}\hd{nCiudades} & \hd{tamPob} & \hd{maxGen} & \hd{Mejor distancia final} & \hd{Tiempo (s)} & \hd{¿Ruta sin cruces?} \\ \hline
+\multicolumn{6}{|l|}{\cellcolor{gray!15}\textit{Primer intento (ruleta)}} \\ \hline
+$18$ & $80$   & $150$   & $462.97$ & $0.014$  & no (1 cruce)   \\ \hline
+$30$ & $150$  & $600$   & $554.94$ & $0.117$  & no (3 cruces)  \\ \hline
+$50$ & $300$  & $1500$  & $893.17$ & $0.746$  & no (14 cruces) \\ \hline
+\multicolumn{6}{|l|}{\cellcolor{gray!15}\textit{Valores ajustados (ruleta)}} \\ \hline
+$18$ & $80$   & $500$   & $436.32$ & $0.037$  & sí \\ \hline
+$30$ & $200$  & $1500$  & $508.09$ & $0.392$  & sí \\ \hline
+$50$ & $1000$ & $10000$ & $637.34$ & $19.517$ & sí \\ \hline
+\multicolumn{6}{|l|}{\cellcolor{gray!15}\textit{Referencia: torneo con los valores del primer intento}} \\ \hline
+$18$ & $80$   & $150$   & $424.44$ & $0.011$  & sí \\ \hline
+$30$ & $150$  & $600$   & $466.01$ & $0.102$  & sí \\ \hline
+$50$ & $300$  & $1500$  & $628.77$ & $0.590$  & sí \\ \hline
+\end{tabular}
+\caption{Cuadro 4. Escalamiento del problema.}
+\label{tbl:c4}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{tsp_f4_primer_intento.png}
+\caption{Primer intento con ruleta: las rutas de 30 y 50 puntos todavía presentan cruces.}
+\label{fig:f4a}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{tsp_f4.png}
+\caption{Valores ajustados con ruleta: rutas sin cruces para 18, 30 y 50 puntos. La
+tercera gráfica es la mejor ruta para 50 puntos ($D=637.34$).}
+\label{fig:f4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{tsp_f4_torneo.png}
+\caption{Torneo con los valores del primer intento: también sin cruces y, para 50 puntos,
+con una ruta aún más corta ($D=628.77$) en $33$ veces menos tiempo.}
+\label{fig:f4t}
+\end{figure}
+
+\section{Cuestionario de análisis}
+
+\textbf{1. ¿Por qué la mejor distancia baja en escalones y nunca sube?}
+La Figura~\ref{fig:base} muestra la mejor distancia como una escalera descendente y la
+promedio como una curva ruidosa muy por encima. Nunca sube por el elitismo: las
+\texttt{nElite} mejores rutas se copian intactas, así que la mejor de la generación $g+1$ es
+a lo más tan larga como la de la generación $g$. Baja en escalones porque una mejora requiere
+que la cruza o la mutación produzcan un hijo mejor que el élite, evento poco frecuente;
+entre mejoras la curva queda plana. La variación $n_{Elite}=0$ (Figura~\ref{fig:f2}) lo
+confirma: sin élite la mejor distancia sube y baja.
+
+\textbf{2. Si la ruta final tiene cruces, ¿por qué no puede ser la óptima? ¿Qué operador
+puede eliminarlos?}
+Si las aristas $A\!\to\!B$ y $C\!\to\!D$ se cruzan, por la desigualdad del triángulo las
+aristas $A\!\to\!C$ y $B\!\to\!D$ suman menos distancia (las diagonales de un cuadrilátero
+convexo suman más que dos lados opuestos). Reconectar así equivale a invertir el tramo
+$B\dots C$, que es exactamente lo que hace la \textbf{mutación por inversión} (movimiento
+2-opt). En la corrida base, invertir el tramo $13,8,17$ elimina el cruce
+$15\!-\!13$/$17\!-\!2$ y acorta la ruta de $462.97$ a $428.97$ (verificado con la misma
+función de costo); por eso las variantes con más generaciones o
+mayor presión de selección terminaron sin cruces.
+
+\textbf{3. ¿Cómo afecta $p_m$ al equilibrio entre exploración y explotación?}
+Con $p_m=0.05$ el AG explota: la población converge (promedio $554.30$) y refina la mejor
+ruta hasta $438.67$, sin cruces. Con $p_m=0.60$ explora en exceso: más de la mitad de los
+hijos se alteran, los buenos tramos heredados se destruyen, el promedio sube a $832.32$ y el
+AG se estanca desde la generación $77$ en $496.63$. El valor base $0.25$ queda en medio. En
+este problema pequeño conviene una mutación baja porque la OX ya aporta suficiente
+variación; en problemas más grandes una mutación muy baja aumentaría el riesgo de
+convergencia prematura.
+
+\textbf{4. ¿Por qué con aptitud $1/D$ la ruleta ejerce poca presión de selección?}
+Las distancias de la población están en un intervalo estrecho en términos relativos (por
+ejemplo entre $460$ y $900$), así que $1/D$ va de $0.0011$ a $0.0022$: la mejor ruta
+tiene apenas el doble de probabilidad que la peor y, con 80 individuos, cada una recibe
+alrededor de $1/80$ de la ruleta. La selección es casi uniforme. Se propone una
+\textbf{aptitud escalada por ventana}:
+\begin{equation}
+f_i = D_{\max} - D_i + \varepsilon, \qquad \varepsilon = 0.05\,(D_{\max}-D_{\min}),
+\label{eq:escalada}
+\end{equation}
+que asigna a la peor ruta una aptitud casi nula y a la mejor $21$ veces más, sin importar
+la escala absoluta de las distancias. Se implementó como la opción ``Ruleta escalada'':
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\rowcolor{iberoblue}\hd{Semilla} & \hd{Ruleta $1/D$} & \hd{Ruleta escalada} & \hd{Torneo $k=4$} \\ \hline
+$7$    & $462.97$ & $454.01$ & $424.44$ \\ \hline
+$21$   & $408.41$ & $383.69$ & $370.07$ \\ \hline
+$2026$ & $461.11$ & $412.06$ & $412.06$ \\ \hline
+\end{tabular}
+\caption{Distancia final con la aptitud propuesta.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{tsp_escalada.png}
+\caption{Ruleta escalada con semilla 7: ruta sin cruces y distancia promedio final de
+$584.45$ (contra $739.06$ con $1/D$), evidencia de mayor presión de selección.}
+\label{fig:escalada}
+\end{figure}
+
+La aptitud escalada mejora a la ruleta original en las tres semillas, y en la semilla 2026
+iguala al torneo.
+
+\textbf{5. ¿Por qué la cruza de un punto produce rutas inválidas con permutaciones y cómo lo
+evita la OX?}
+Sean $p_1=(1,2,3,4,5,6)$ y $p_2=(3,6,1,5,2,4)$ con corte después de la tercera posición. La
+cruza de un punto da $h=(1,2,3\,|\,5,2,4)$: el punto 2 se visita dos veces y el 6 nunca, así
+que $h$ no es un recorrido válido. La OX copia el tramo de $p_1$ (por ejemplo las posiciones
+2 a 4: $\_,2,3,4,\_,\_$) y rellena las posiciones libres con los elementos de $p_2$ que aún
+no aparecen, en su orden: $6,1,5$. El hijo es $(6,2,3,4,1,5)$, siempre una permutación.
+
+\textbf{6. ¿Cómo crecen el tiempo de cómputo y la dificultad?}
+Evaluar una ruta cuesta $O(N)$ y la OX $O(N)$, así que una generación cuesta
+$O(\texttt{tamPob}\cdot N)$. Pero el espacio de búsqueda crece factorialmente
+($17!/2\approx1.8\times10^{14}$ para 18 puntos y $49!/2\approx3\times10^{62}$ para 50), por
+lo que también hay que aumentar \texttt{tamPob} y \texttt{maxGen}. Con ruleta, pasar de 18 a
+50 puntos exigió $12.5$ veces más población y $20$ veces más generaciones, y el tiempo subió
+de $0.037$~s a $19.5$~s (unas $530$ veces). Con torneo, la ruta de 50 puntos sin cruces
+se obtuvo en $0.59$~s.
+La dificultad crece mucho más rápido que el costo por generación, y el método de selección
+pesa más que la potencia de cómputo.
+
+\section{Discusión}
+
+\begin{itemize}
+  \item \textbf{Reproducibilidad.} Usar el mismo Mersenne Twister que MATLAB permitió
+  trabajar sobre la misma instancia de 18 puntos. Las corridas no son idénticas número a
+  número porque \texttt{randperm} y \texttt{randi} difieren, pero cada resultado de este
+  reporte se repite exactamente en la página con la misma semilla.
+
+  \item \textbf{La presión de selección domina.} En todas las fases el factor con mayor
+  efecto fue el método de selección: el torneo y la ruleta escalada superaron a la ruleta
+  con $1/D$ en calidad y en velocidad, y en el escalamiento redujeron el tiempo necesario
+  para eliminar cruces de $19.5$~s a $0.6$~s.
+
+  \item \textbf{Valor didáctico de la interfaz.} Ver la ruta reorganizarse en tiempo real,
+  avanzar generación por generación o mover un punto y repetir la corrida hace evidentes
+  conceptos que en una gráfica estática pasan desapercibidos, como el desenredo de cruces por
+  inversión o la pérdida de la mejor ruta sin elitismo.
+\end{itemize}
+
+\section{Conclusiones}
+
+\begin{enumerate}
+  \item Se implementó el AG del script \texttt{ag\_tsp.m} como aplicación web interactiva
+  publicada en GitHub Pages, con el mismo generador aleatorio que MATLAB y con los
+  experimentos de las cuatro fases integrados en la interfaz.
+  \item En la corrida base la ruleta redujo la distancia de $764.70$ a $462.97$, pero dejó
+  un cruce; el elitismo explica la convergencia en escalones y nunca creciente.
+  \item Una mutación baja ($p_m=0.05$) y más generaciones mejoraron la ruta y eliminaron
+  el cruce; sin elitismo el algoritmo pierde sus mejores soluciones.
+  \item El torneo superó a la ruleta en las tres semillas, con rutas entre $8$ y $11\%$ más
+  cortas y convergencia de $3$ a $4$ veces más rápida.
+  \item Para 50 puntos la ruleta necesitó $1000$ individuos y $10\,000$ generaciones para
+  eliminar los cruces; el torneo lo logró con $300$ y $1500$. La aptitud escalada propuesta
+  aumenta la presión de la ruleta y mejora sus resultados.
+\end{enumerate}
+
+\section*{Declaración sobre el uso de inteligencia artificial}
+
+Durante el desarrollo de esta práctica se utilizó Claude (Anthropic, 2026) como herramienta
+de apoyo para traducir el script de MATLAB a JavaScript, desarrollar la interfaz gráfica
+interactiva publicada en GitHub Pages, automatizar la ejecución de los experimentos y
+redactar y estructurar este documento. La definición de los experimentos, la revisión del
+código, la interpretación de los resultados y las respuestas del cuestionario fueron
+revisadas y validadas por el autor.
+
+\section{Referencias}
+
+\begin{itemize}
+  \item Holland, J. H. (1975). \emph{Adaptation in Natural and Artificial Systems}.
+  University of Michigan Press.
+  \item Goldberg, D. E. (1989). \emph{Genetic Algorithms in Search, Optimization and
+  Machine Learning}. Addison-Wesley.
+  \item Davis, L. (1985). Applying adaptive algorithms to epistatic domains.
+  \emph{Proceedings of IJCAI}, 162--164. (Cruza por orden, OX).
+  \item Croes, G. A. (1958). A method for solving traveling-salesman problems.
+  \emph{Operations Research}, 6(6), 791--812. (Movimiento 2-opt).
+  \item Matsumoto, M., \& Nishimura, T. (1998). Mersenne Twister: a 623-dimensionally
+  equidistributed uniform pseudo-random number generator. \emph{ACM Transactions on
+  Modeling and Computer Simulation}, 8(1), 3--30.
+  \item Universidad Iberoamericana, DEII. (2026). \emph{Práctica de Laboratorio: Algoritmo
+  Genético para el Problema del Agente Viajero (TSP)}.
+  \item Anthropic. (2026). \emph{Claude} [Modelo de lenguaje de gran escala].
+  \url{https://claude.ai}
+\end{itemize}
+
+\end{document}
